@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORGANIC SOUNDSCAPE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            neon: { bg: "#0B0B0E", p: "#6A00FF", s: "#00E5FF", h: "#FF2A6D" },
+            monochrome: { bg: "#050505", p: "#FFFFFF", s: "#444444", h: "#AAAAAA" },
+            fire: { bg: "#1A0500", p: "#FF4500", s: "#FFD700", h: "#FFFFFF" }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body,
+    html {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #0B0B0E;
+    }
+
+    /* UI 레이어는 컨테이너에 pointer-events를 조절하여 클릭 통과 여부를 제어 */
+    #ui-container {
+      position: absolute;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+  </style>
+  <!-- p5.js & p5.sound -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/addons/p5.sound.min.js"></script>
+</head>
+
+<body class="text-white font-mono antialiased overflow-hidden select-none">
+
+  <div id="ui-container" class="flex items-center justify-center transition-opacity duration-500">
+
+    <!-- Debug Overlay (Left Top) -->
+    <div id="debug-overlay"
+      class="absolute top-4 left-4 p-3 bg-black/70 backdrop-blur border border-gray-800 rounded font-mono text-[10px] text-green-400 hidden pointer-events-none z-50">
+      <div id="debug-text">Loading debug info...</div>
+    </div>
+
+    <!-- Stage 1: Landing -->
+    <div id="landing-stage"
+      class="absolute inset-0 flex flex-col items-center justify-center pointer-auto transition-opacity duration-500 z-50">
+      <h1 class="text-4xl font-thin tracking-widest mb-10 text-gray-300">ORGANIC SOUNDSCAPE</h1>
+      <!-- 고스트 버튼 -->
+      <button id="btn-enter"
+        class="px-8 py-3 border border-gray-500 text-gray-400 hover:text-white hover:border-white transition-colors duration-300 rounded tracking-widest text-sm">
+        [ ENTER EXPERIENCE ]
+      </button>
+    </div>
+
+    <!-- Stage 2: Selection -->
+    <div id="selection-stage"
+      class="absolute inset-0 flex opacity-0 pointer-events-none transition-opacity duration-500 z-40">
+      <!-- MIC -->
+      <div id="btn-mic"
+        class="flex-1 flex flex-col items-center justify-center border-r border-gray-800 hover:bg-neon-p/10 transition-colors duration-500 cursor-pointer pointer-auto group">
+        <h2
+          class="text-3xl font-thin text-gray-500 group-hover:text-neon-p transition-colors duration-300 tracking-widest">
+          MIC</h2>
+        <p class="text-sm text-gray-600 mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">Live
+          Audio Input</p>
+      </div>
+      <!-- FILE -->
+      <div id="btn-file"
+        class="flex-1 flex flex-col items-center justify-center hover:bg-neon-s/10 transition-colors duration-500 cursor-pointer pointer-auto group relative">
+        <h2
+          class="text-3xl font-thin text-gray-500 group-hover:text-neon-s transition-colors duration-300 tracking-widest">
+          FILE</h2>
+        <p class="text-sm text-gray-600 mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">Drop
+          your audio here</p>
+        <input type="file" id="file-upload" accept="audio/*"
+          class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+      </div>
+    </div>
+
+    <!-- Stage 3: Main Visualizer Settings (Hidden Controller) -->
+    <div id="settings-controller"
+      class="absolute bottom-6 right-6 opacity-0 pointer-events-none transition-opacity duration-500 z-30">
+      <button id="btn-settings"
+        class="p-3 bg-black/30 backdrop-blur rounded-full border border-gray-700 hover:border-gray-500 transition-colors pointer-auto relative z-20">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400">
+          <path
+            d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z">
+          </path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </button>
+
+      <!-- Settings Panel -->
+      <div id="settings-panel"
+        class="absolute bottom-16 right-0 w-80 p-4 bg-black/70 backdrop-blur border border-gray-800 rounded-lg hidden pointer-auto z-10 max-h-[70vh] overflow-y-auto overflow-x-hidden">
+        <h3 class="text-sm text-gray-400 mb-4 border-b border-gray-800 pb-2">CONTROLS</h3>
+
+        <!-- Module Mixer Section -->
+        <div class="mb-4">
+          <label class="text-xs text-gray-400 block mb-2 font-bold tracking-widest text-[#00E5FF]">MODULE MIXER <span
+              class="text-gray-600 font-normal text-[10px] ml-1">(blendMode: ADD)</span></label>
+          <div class="space-y-2 pointer-auto text-sm border-l-2 border-gray-800 pl-3">
+
+            <div class="flex items-center justify-between group hover:bg-white/5 p-1 rounded transition-colors pr-2">
+              <label class="cursor-pointer flex-1">
+                <span class="text-gray-300 group-hover:text-white transition-colors">Blob <span
+                    class="text-[10px] text-gray-600 block">Organic core entity</span></span>
+              </label>
+              <div class="flex items-center gap-3 pointer-auto">
+                <input type="color"
+                  class="module-color w-5 h-5 border-0 bg-transparent p-0 cursor-pointer opacity-50 hover:opacity-100 transition-opacity"
+                  data-module="BLOB" value="#6A00FF" title="Custom Blob Color">
+                <input type="checkbox"
+                  class="module-toggle form-checkbox cursor-pointer h-4 w-4 text-[#6A00FF] rounded border-gray-600 bg-black checked:border-transparent focus:ring-0 focus:ring-offset-0 transition duration-200"
+                  data-module="BLOB" checked>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between group hover:bg-white/5 p-1 rounded transition-colors pr-2">
+              <label class="cursor-pointer flex-1">
+                <span class="text-gray-300 group-hover:text-white transition-colors">Flow Field <span
+                    class="text-[10px] text-gray-600 block">Digital wind particles</span></span>
+              </label>
+              <div class="flex items-center gap-3 pointer-auto">
+                <input type="color"
+                  class="module-color w-5 h-5 border-0 bg-transparent p-0 cursor-pointer opacity-50 hover:opacity-100 transition-opacity"
+                  data-module="FLOW_FIELD" value="#00E5FF" title="Custom Flow Field Color">
+                <input type="checkbox"
+                  class="module-toggle form-checkbox cursor-pointer h-4 w-4 text-[#00E5FF] rounded border-gray-600 bg-black checked:border-transparent focus:ring-0 focus:ring-offset-0 transition duration-200"
+                  data-module="FLOW_FIELD" checked>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between group hover:bg-white/5 p-1 rounded transition-colors pr-2">
+              <label class="cursor-pointer flex-1">
+                <span class="text-gray-300 group-hover:text-white transition-colors">Metaballs <span
+                    class="text-[10px] text-gray-600 block">Heavy organic fusion</span></span>
+              </label>
+              <div class="flex items-center gap-3 pointer-auto">
+                <input type="color"
+                  class="module-color w-5 h-5 border-0 bg-transparent p-0 cursor-pointer opacity-50 hover:opacity-100 transition-opacity"
+                  data-module="METABALLS" value="#FF2A6D" title="Custom Metaballs Color">
+                <input type="checkbox"
+                  class="module-toggle form-checkbox cursor-pointer h-4 w-4 text-[#FF2A6D] rounded border-gray-600 bg-black checked:border-transparent focus:ring-0 focus:ring-offset-0 transition duration-200"
+                  data-module="METABALLS">
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between group hover:bg-white/5 p-1 rounded transition-colors pr-2">
+              <label class="cursor-pointer flex-1">
+                <span class="text-gray-300 group-hover:text-white transition-colors">Mesh <span
+                    class="text-[10px] text-gray-600 block">Topology wireframe grid</span></span>
+              </label>
+              <div class="flex items-center gap-3 pointer-auto">
+                <input type="color"
+                  class="module-color w-5 h-5 border-0 bg-transparent p-0 cursor-pointer opacity-50 hover:opacity-100 transition-opacity"
+                  data-module="MESH" value="#FFFFFF" title="Custom Mesh Color">
+                <input type="checkbox"
+                  class="module-toggle form-checkbox cursor-pointer h-4 w-4 text-white rounded border-gray-600 bg-black checked:border-transparent focus:ring-0 focus:ring-offset-0 transition duration-200"
+                  data-module="MESH">
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between group hover:bg-white/5 p-1 rounded transition-colors pr-2">
+              <label class="cursor-pointer flex-1">
+                <span class="text-gray-300 group-hover:text-white transition-colors">Symmetry <span
+                    class="text-[10px] text-gray-600 block">Kaleidoscope transform</span></span>
+              </label>
+              <div class="flex items-center gap-3 pointer-auto">
+                <!-- Symmetry is structural, no dedicated color picker needed -->
+                <input type="checkbox"
+                  class="module-toggle form-checkbox cursor-pointer h-4 w-4 text-gray-400 rounded border-gray-600 bg-black checked:border-transparent focus:ring-0 focus:ring-offset-0 transition duration-200"
+                  data-module="SYMMETRY">
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="text-xs text-gray-500 block mb-1">Input Source</label>
+          <div class="flex gap-2 pointer-auto text-sm">
+            <button id="ctrl-src-mic"
+              class="flex-1 py-1 bg-black/50 border border-gray-700 rounded hover:text-white hover:border-gray-500 text-gray-400 transition-colors">MIC</button>
+            <button id="ctrl-src-file"
+              class="flex-1 py-1 bg-black/50 border border-gray-700 rounded hover:text-white hover:border-gray-500 text-gray-400 transition-colors relative overflow-hidden">
+              FILE
+              <input type="file" id="ctrl-file-upload" accept="audio/*"
+                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style="font-size: 0;" />
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="text-xs text-gray-500 block mb-1">Sensitivity</label>
+          <input type="range" id="ctrl-sensitivity" min="0.1" max="3" step="0.1" value="1.0"
+            class="w-full h-1 bg-gray-700 rounded-lg appearance-none pointer-auto" />
+        </div>
+
+        <div class="mb-3">
+          <label class="text-xs text-gray-500 block mb-1">Scribble Mode</label>
+          <select id="ctrl-scribble"
+            class="w-full bg-black/50 border border-gray-700 text-sm p-1 rounded text-gray-300 pointer-auto">
+            <option value="crawling">Crawling</option>
+            <option value="background">Background</option>
+            <option value="off">OFF</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="text-xs text-gray-500 block mb-1">Color Mode</label>
+          <div class="flex gap-2 pointer-auto text-sm justify-between items-center">
+
+            <div class="flex gap-1 bg-black/50 border border-gray-700 rounded p-1">
+              <button id="ctrl-mode-spectrum"
+                class="px-2 py-1 rounded bg-white/10 text-white text-xs transition-colors">SPECTRUM</button>
+              <button id="ctrl-mode-custom"
+                class="px-2 py-1 rounded text-gray-500 hover:text-white text-xs transition-colors">CUSTOM</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 px-2 py-1 bg-black/50 border border-gray-700 rounded"
+                title="Background Color">
+                <label class="text-[10px] text-gray-500 cursor-pointer" for="ctrl-color-bg">BG</label>
+                <input type="color" id="ctrl-color-bg"
+                  class="w-4 h-4 bg-transparent border-0 cursor-pointer p-0 opacity-50 hover:opacity-100 transition-opacity"
+                  value="#00000A">
+              </div>
+
+              <button id="ctrl-debug"
+                class="ml-2 px-2 py-1 bg-black/50 border border-gray-700 rounded text-gray-500 hover:text-green-400 text-xs transition-colors">DEBUG
+                OFF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Message -->
+    <div id="toast-msg"
+      class="absolute top-10 transform -translate-y-[200%] opacity-0 pointer-events-none bg-red-900/80 border border-red-500/50 text-white px-6 py-2 rounded shadow-lg backdrop-blur transition-all duration-300 z-50 text-sm tracking-wide">
+      Message
+    </div>
+
+    <!-- Waiting Text -->
+    <div id="waiting-text"
+      class="absolute bottom-14 opacity-0 pointer-events-none text-gray-500 tracking-widest text-sm transition-opacity duration-1000 z-20">
+      Waiting for sound...
+    </div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/visual.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+
+</html>

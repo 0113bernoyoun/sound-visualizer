@@ -1,0 +1,12 @@
+{
+  "name": "sound-visualizer",
+  "version": "1.0.0",
+  "description": "Sound Reactive Organic Visual",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "author": "Antigravity",
+  "license": "ISC"
+}
